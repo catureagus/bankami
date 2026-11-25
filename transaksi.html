@@ -16,6 +16,7 @@
       width: 100%;
       max-width: 100%;
       overflow-x: hidden;
+      scroll-behavior: smooth;
     }
 
     body {
@@ -33,6 +34,10 @@
       width: 100%;
       max-width: 100%;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    #form-section {
+      display: none;
     }
 
     h2 {
@@ -141,6 +146,16 @@
       box-shadow: 0 4px 10px rgba(22, 163, 74, 0.3) !important;
     }
 
+    .btn-buka-form {
+      margin-top: 24px;
+      background: #1e293b;
+      box-shadow: 0 4px 10px rgba(30, 41, 59, 0.25);
+    }
+
+    .btn-buka-form:active {
+      background: #0f172a;
+    }
+
     #status {
       margin-top: 16px;
       text-align: center;
@@ -153,9 +168,8 @@
     }
 
     .saldo-header {
-      margin-top: 28px;
-      border-top: 2px dashed #cbd5e1;
-      padding-top: 20px;
+      margin-top: 12px;
+      padding-top: 8px;
     }
 
     .saldo-title {
@@ -219,11 +233,11 @@
     }
 
     .transaksi-header {
-      margin-top: 28px;
+      margin-top: 20px;
       border-top: 2px dashed #cbd5e1;
       padding-top: 20px;
     }
-    
+
     .text-left {
       text-align: left !important;
     }
@@ -244,33 +258,36 @@
 
 <div class="card">
 
-  <h2>INPUT TRANSAKSI</h2>
-
-  <label class="section-title">Kode</label>
-  <div class="radio-group">
-    <label><input type="radio" name="kode" value="HA" checked> HA</label>
-    <label><input type="radio" name="kode" value="RIN"> RIN</label>
-    <label><input type="radio" name="kode" value="ZA"> ZA</label>
-    <label><input type="radio" name="kode" value="NAN"> NAN</label>
-    <label><input type="radio" name="kode" value="KAM"> KAM</label>
-  </div>
-
-  <label class="section-title">Jenis</label>
-  <div class="radio-group">
-    <label><input type="radio" name="jenis" value="Masuk" checked> Masuk</label>
-    <label><input type="radio" name="jenis" value="Keluar"> Keluar</label>
-  </div>
-
-  <label class="section-title">Nominal</label>
-  <input id="nominal" type="text" inputmode="numeric" placeholder="Contoh: 100" oninput="formatNominal(this)">
-  <div class="sub-label">Nominal dalam ribuan. Contoh bila 100.000 maka tulis 100</div>
-
-  <label class="section-title">Uraian</label>
-  <textarea id="keterangan" rows="3" placeholder="Masukkan keterangan..."></textarea>
-
-  <button id="btnKirim" onclick="kirim()">KIRIM</button>
-
   <div id="status"></div>
+
+  <!-- AREA FORM (DISEMBUNYIKAN SAAT MULAI) -->
+  <div id="form-section">
+    <h2>INPUT TRANSAKSI</h2>
+
+    <label class="section-title">Kode</label>
+    <div class="radio-group">
+      <label><input type="radio" name="kode" value="HA"> HA</label>
+      <label><input type="radio" name="kode" value="RIN"> RIN</label>
+      <label><input type="radio" name="kode" value="ZA"> ZA</label>
+      <label><input type="radio" name="kode" value="NAN"> NAN</label>
+      <label><input type="radio" name="kode" value="KAM"> KAM</label>
+    </div>
+
+    <label class="section-title">Jenis</label>
+    <div class="radio-group">
+      <label><input type="radio" name="jenis" value="Masuk"> Masuk</label>
+      <label><input type="radio" name="jenis" value="Keluar"> Keluar</label>
+    </div>
+
+    <label class="section-title">Nominal</label>
+    <input id="nominal" type="text" inputmode="numeric" placeholder="Contoh: 100" oninput="formatNominal(this)">
+    <div class="sub-label">Nominal dalam ribuan. Contoh bila 100.000 maka tulis 100</div>
+
+    <label class="section-title">Uraian</label>
+    <textarea id="keterangan" rows="3" placeholder="Masukkan keterangan..."></textarea>
+
+    <button id="btnKirim" onclick="kirim()">KIRIM</button>
+  </div>
 
   <!-- TABEL SALDO -->
   <div class="saldo-header">
@@ -289,6 +306,9 @@
       </tbody>
     </table>
   </div>
+
+  <!-- TOMBOL INPUT TRANSAKSI DI ATAS DAFTAR TRANSAKSI -->
+  <button id="btnBukaForm" class="btn-buka-form" onclick="tampilkanFormInput()">+ INPUT TRANSAKSI</button>
 
   <!-- TABEL DAFTAR TRANSAKSI -->
   <div class="transaksi-header">
@@ -315,13 +335,21 @@
 
 <script>
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw-HVk_VqafCyl-ArUfOVvPTJVRH6YGBSLbVgzPuUNtygIafFOHW1FtLCX_3FRFMXoiug/exec";
-   
+
+  const formSection = document.getElementById("form-section");
+  const btnBukaForm = document.getElementById("btnBukaForm");
   const nominalInput = document.getElementById("nominal");
   const keteranganInput = document.getElementById("keterangan");
   const btnKirim = document.getElementById("btnKirim");
   const statusEl = document.getElementById("status");
   const saldoBody = document.getElementById("saldo");
   const transaksiBody = document.getElementById("list-transaksi");
+
+  function tampilkanFormInput() {
+    formSection.style.display = "block";
+    btnBukaForm.style.display = "none";
+    formSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   function formatNominal(el) {
     let raw = el.value.replace(/\D/g, '');
@@ -354,7 +382,7 @@
     const fragment = document.createDocumentFragment();
     data.forEach(r => {
       const tr = document.createElement("tr");
-      
+
       const jenisClass = (r.jenis || r.inOut || "").toLowerCase().includes("masuk") || (r.jenis || r.inOut || "").toLowerCase() === "in" ? "tag-masuk" : "tag-keluar";
       const jmlFormatted = Number(r.jml || r.nominal || 0).toLocaleString("id-ID");
 
@@ -398,6 +426,22 @@
       .catch(err => console.log("Memuat riwayat..."));
   }
 
+  function mulaiCountdownRefresh(sisaDetik, pesanUtama) {
+    let detik = sisaDetik;
+    statusEl.style.color = "#15803d";
+    statusEl.innerHTML = `📩 ${pesanUtama}<br>Halaman akan dimuat ulang dalam ${detik} detik...`;
+
+    const interval = setInterval(() => {
+      detik -= 1;
+      if (detik <= 0) {
+        clearInterval(interval);
+        window.location.reload();
+      } else {
+        statusEl.innerHTML = `📩 ${pesanUtama}<br>Halaman akan dimuat ulang dalam ${detik} detik...`;
+      }
+    }, 1000);
+  }
+
   function kirim() {
     let rawNominal = nominalInput.value.trim();
     if (!rawNominal) {
@@ -405,12 +449,21 @@
       return;
     }
 
-    let kode = document.querySelector('input[name="kode"]:checked').value;
-    let jenis = document.querySelector('input[name="jenis"]:checked').value;
+    let kodeEl = document.querySelector('input[name="kode"]:checked');
+    let jenisEl = document.querySelector('input[name="jenis"]:checked');
+
+    if (!kodeEl) {
+      alert("Kode harus dipilih");
+      return;
+    }
+    if (!jenisEl) {
+      alert("Jenis transaksi harus dipilih");
+      return;
+    }
 
     let payload = {
-      kode: kode,
-      jenis: jenis,
+      kode: kodeEl.value,
+      jenis: jenisEl.value,
       nominal: rawNominal,
       keterangan: keteranganInput.value
     };
@@ -433,19 +486,12 @@
       if (res.status === true) {
         btnKirim.classList.add("btn-success");
         btnKirim.innerText = "✔ TERKIRIM";
-        
-        statusEl.style.color = "#d97706";
-        statusEl.innerHTML = "📩 " + (res.message || "Transaksi dikirim ke Pemilik Bank AMi untuk mendapat persetujuan.");
-        
+
         nominalInput.value = "";
         keteranganInput.value = "";
 
-        setTimeout(() => {
-          btnKirim.classList.remove("btn-success");
-          btnKirim.innerText = "KIRIM";
-          btnKirim.disabled = false;
-        }, 3000);
-
+        const pesan = res.message || "Transaksi dikirim ke Pemilik Bank AMi untuk mendapat persetujuan.";
+        mulaiCountdownRefresh(10, pesan);
       } else {
         btnKirim.innerText = "KIRIM";
         btnKirim.disabled = false;
