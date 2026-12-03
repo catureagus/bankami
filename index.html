@@ -143,6 +143,16 @@ button {
     transition: background-color 0.2s, transform 0.1s;
 }
 
+button.btn-toggle-input {
+    background-color: var(--success-color);
+    box-shadow: 0 2px 4px rgba(46, 125, 50, 0.3);
+    margin-bottom: 6px;
+}
+
+button.btn-toggle-input:active {
+    background-color: var(--success-dark);
+}
+
 button.btn-success {
     background-color: var(--success-color);
     box-shadow: 0 2px 4px rgba(46, 125, 50, 0.3);
@@ -300,10 +310,13 @@ button:disabled {
 <body>
 
 <div class="card">
-    <h2>Input Data Cicilan</h2>
+    <h2>Data Cicilan</h2>
 
-    <!-- FORM INPUT DATA -->
-    <form id="formInput" onsubmit="simpanData(event)">
+    <!-- TOMBOL UNTUK MENAMPILKAN FORM INPUT -->
+    <button type="button" id="btnToggleForm" class="btn-toggle-input" onclick="toggleFormInput(true)">+ Input Data</button>
+
+    <!-- FORM INPUT DATA (TERSEMBUNYI SAAT PERTAMA KALI TAMPIL) -->
+    <form id="formInput" style="display: none;" onsubmit="simpanData(event)">
         <h3>Input Data Cicilan Baru</h3>
         
         <div class="form-group">
@@ -382,8 +395,22 @@ const urlReadSheet = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/g
 const TOTAL_HUTANG_AWAL = 23812000;
 
 document.addEventListener("DOMContentLoaded", () => {
+    toggleFormInput(false);
     tampilkanSemuaData(false);
 });
+
+function toggleFormInput(show) {
+    const form = document.getElementById("formInput");
+    const btnToggle = document.getElementById("btnToggleForm");
+
+    if (show) {
+        form.style.display = "block";
+        btnToggle.style.display = "none";
+    } else {
+        form.style.display = "none";
+        btnToggle.style.display = "block";
+    }
+}
 
 // Format tanggal ke format dd MMM yyyy
 function formatTanggalDDMMMYY(dateString) {
@@ -539,6 +566,7 @@ async function simpanData(event) {
             document.getElementById("formInput").reset();
             document.getElementById("payTransfer").checked = true;
             updateBuktiRequirement();
+            toggleFormInput(false);
             tampilkanSemuaData(true);
         } else {
             alert("Gagal mengirim data: " + (resData.message || "Terjadi kesalahan backend"));
@@ -623,8 +651,6 @@ function renderUI(data) {
     countLabel.innerText = `Menampilkan ${data.length} Data Cicilan`;
 
     let totalTerbayar = 0;
-
-    // Hitung total terbayar dari seluruh data dan balik urutan agar data paling akhir tampil di atas
     const reversedData = [...data].reverse();
 
     reversedData.forEach(row => {
@@ -643,7 +669,7 @@ function renderUI(data) {
 
         let htmlContent = `
             <div class="item-header">
-                <span class="item-date">📅 ${tgl}</span>
+                <span class="item-date"> ${tgl}</span>
                 <span class="item-badge">${penyetor}</span>
             </div>
             <div class="item-grid">
@@ -672,7 +698,7 @@ function renderUI(data) {
                 }
 
                 if (displayVal.startsWith("http://") || displayVal.startsWith("https://")) {
-                    displayVal = `<a href="${displayVal}" target="_blank" rel="noopener noreferrer">Lihat Lampiran ↗</a>`;
+                    displayVal = `<a href="${displayVal}" target="_blank" rel="noopener noreferrer">Lihat Lampiran </a>`;
                 }
             }
 
