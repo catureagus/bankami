@@ -624,7 +624,10 @@ function renderUI(data) {
 
     let totalTerbayar = 0;
 
-    data.forEach(row => {
+    // Hitung total terbayar dari seluruh data dan balik urutan agar data paling akhir tampil di atas
+    const reversedData = [...data].reverse();
+
+    reversedData.forEach(row => {
         let card = document.createElement("div");
         card.className = "item-card";
 
