@@ -175,7 +175,7 @@
         }
 
         .detail-table th:nth-child(1), .detail-table td:nth-child(1) {
-            width: 110px; 
+            width: 110px;
             white-space: nowrap;
         }
 
@@ -385,7 +385,7 @@
         <!-- FORM INPUT TRANSAKSI -->
         <div class="card">
             <h2>Input Transaksi</h2>
-            
+
             <div class="form-group">
                 <label for="jenisTransaksi">Pilih Jenis Transaksi:</label>
                 <select id="jenisTransaksi" onchange="toggleForm()">
@@ -437,6 +437,12 @@
                     </div>
                 </div>
 
+                <!-- Field tambahan Keterangan khusus saat pilih Kas -->
+                <div id="extraKasKeteranganContainer" class="form-group hidden">
+                    <label for="keteranganKasInput">Keterangan:</label>
+                    <input type="text" id="keteranganKasInput" placeholder="Masukkan Keterangan (Opsional)" autocomplete="off">
+                </div>
+
                 <!-- Field khusus Pemasukan Mandiri (Rihlah / Taawun) -->
                 <div id="sectionMasukKhusus" class="hidden">
                     <h3 id="labelSubMasuk">Nilai Pemasukan</h3>
@@ -472,7 +478,7 @@
             </div>
             <!-- Kolom Pencarian / Filter -->
             <input type="text" id="searchInput" class="search-input" placeholder="Cari data (gunakan spasi untuk mencari dengan lebih dari satu kata kunci)" onkeyup="filterTable()">
-            
+
             <div id="loadingDetail" class="hidden">Memuat data rincian...</div>
             <div class="table-responsive">
                 <table class="detail-table" id="tabelDetailData">
@@ -535,7 +541,7 @@
 
 <script>
     const scriptURL = 'https://script.google.com/macros/s/AKfycbyoFDSiQmmGrG6nh8EqOm1zhzqGOr9s97lspw6ZsAhtrAJH1AeSKezVf4zk05MUg1ln/exec';
-    const spreadsheetId = '1ZK6EDgxTp5tIoqhi2S4nHw_GxjVWT7dtOz-3sU1UpdM'; 
+    const spreadsheetId = '1ZK6EDgxTp5tIoqhi2S4nHw_GxjVWT7dtOz-3sU1UpdM';
     const gvizURL = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?sheet=Kas`;
 
     let allSheetRows = [];
@@ -589,7 +595,7 @@
         const tabHome = document.getElementById('tabHome');
         const tabDetail = document.getElementById('tabDetail');
         const tabLaporan = document.getElementById('tabLaporan');
-        
+
         tabHome.classList.add('hidden');
         tabDetail.classList.add('hidden');
         tabLaporan.classList.add('hidden');
@@ -677,15 +683,15 @@
         if (typeof val === 'string' && val.startsWith('Date(')) {
             let parts = val.replace('Date(', '').replace(')', '').split(',');
             d = new Date(parseInt(parts[0]), parseInt(parts[1]), parseInt(parts[2]), parseInt(parts[3] || 0), parseInt(parts[4] || 0), parseInt(parts[5] || 0));
-        } 
+        }
         else if (typeof val === 'string' && val.includes('/')) {
             let mainParts = val.split(',');
             let dateParts = mainParts[0].trim().split('/');
             if (dateParts.length === 3) {
                 let day = parseInt(dateParts[0]);
-                let month = parseInt(dateParts[1]) - 1; 
+                let month = parseInt(dateParts[1]) - 1;
                 let year = parseInt(dateParts[2]);
-                
+
                 let timeParts = mainParts[1] ? mainParts[1].trim().split('.') : [0, 0, 0];
                 let hour = parseInt(timeParts[0] || 0);
                 let minute = parseInt(timeParts[1] || 0);
@@ -707,18 +713,18 @@
         if (d) {
             return formatToCustomID(d);
         }
-        return val || ''; 
+        return val || '';
     }
 
     function formatToCustomID(dateObj) {
         const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
         const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
-        
-        let dayName = days[dateObj.getDay()];                  
-        let dayNum = String(dateObj.getDate()).padStart(2, '0'); 
-        let monthName = months[dateObj.getMonth()];            
-        
-        return `${dayName}, ${dayNum} ${monthName}`;  
+
+        let dayName = days[dateObj.getDay()];
+        let dayNum = String(dateObj.getDate()).padStart(2, '0');
+        let monthName = months[dateObj.getMonth()];
+
+        return `${dayName}, ${dayNum} ${monthName}`;
     }
 
     function generateLaporan() {
@@ -749,7 +755,7 @@
                     let waktuVal = row.c[0] ? row.c[0].v : null;
                     let nama = row.c[1] ? String(row.c[1].v || '').trim() : '';
                     let status = row.c[2] ? String(row.c[2].v || '').trim() : '';
-                    
+
                     let itb = row.c[3] ? (Number(row.c[3].v) || 0) : 0;
                     let iwb = row.c[4] ? (Number(row.c[4].v) || 0) : 0;
                     let ipd = row.c[5] ? (Number(row.c[5].v) || 0) : 0;
@@ -861,10 +867,10 @@
                 if (row.c) {
                     row.c.forEach((cell, index) => {
                         let val = (cell && cell.v !== null && cell.v !== undefined) ? cell.v : '';
-                        
+
                         if (index === 0) {
                             val = formatDateDDD(val);
-                        } 
+                        }
                         else if (index >= 3 && index <= 9 && typeof val === 'number') {
                             val = val.toLocaleString('id-ID');
                         }
@@ -930,6 +936,8 @@
         const selectedValue = selectObj.value;
         const labelKeterangan = document.getElementById('labelKeterangan');
         const containerKeterangan = document.getElementById('keteranganContainer');
+        const extraKasKeteranganContainer = document.getElementById('extraKasKeteranganContainer');
+        const keteranganKasInput = document.getElementById('keteranganKasInput');
         const sectionMasukKhusus = document.getElementById('sectionMasukKhusus');
         const labelSubMasuk = document.getElementById('labelSubMasuk');
         const labelNominalMasuk = document.getElementById('labelNominalMasuk');
@@ -938,33 +946,40 @@
             sectionMasukKhusus.classList.add('hidden');
             labelKeterangan.innerText = 'Jumlah Kas:';
             containerKeterangan.innerHTML = `<input type="tel" inputmode="numeric" id="jumlahKasInput" required placeholder="Masukkan Jumlah Kas" onkeyup="formatRibuan(this)">`;
-        } else if (selectedValue === 'Rihlah' || selectedValue === 'Taawun') {
-            sectionMasukKhusus.classList.remove('hidden');
-            labelSubMasuk.innerText = `Nilai Pemasukan ${selectedValue}`;
-            labelNominalMasuk.innerText = `${selectedValue}:`;
-            
-            labelKeterangan.innerText = 'Keterangan:';
-            containerKeterangan.innerHTML = `<input type="text" id="keteranganInputKhusus" placeholder="Masukkan Keterangan (Opsional)" autocomplete="off">`;
+            extraKasKeteranganContainer.classList.remove('hidden');
+            if (keteranganKasInput) keteranganKasInput.value = '';
         } else {
-            sectionMasukKhusus.classList.add('hidden');
-            labelKeterangan.innerText = 'Keterangan:';
-            containerKeterangan.innerHTML = `
-                <select id="keteranganSelect" required>
-                    <option value="">-- Pilih Bulan --</option>
-                    <option value="Jan">Januari</option>
-                    <option value="Feb">Februari</option>
-                    <option value="Mar">Maret</option>
-                    <option value="Apr">April</option>
-                    <option value="Mei">Mei</option>
-                    <option value="Jun">Juni</option>
-                    <option value="Jul">Juli</option>
-                    <option value="Agu">Agustus</option>
-                    <option value="Sep">September</option>
-                    <option value="Okt">Oktober</option>
-                    <option value="Nov">November</option>
-                    <option value="Des">Desember</option>
-                </select>
-            `;
+            extraKasKeteranganContainer.classList.add('hidden');
+            if (keteranganKasInput) keteranganKasInput.value = '';
+
+            if (selectedValue === 'Rihlah' || selectedValue === 'Taawun') {
+                sectionMasukKhusus.classList.remove('hidden');
+                labelSubMasuk.innerText = `Nilai Pemasukan ${selectedValue}`;
+                labelNominalMasuk.innerText = `${selectedValue}:`;
+
+                labelKeterangan.innerText = 'Keterangan:';
+                containerKeterangan.innerHTML = `<input type="text" id="keteranganInputKhusus" placeholder="Masukkan Keterangan (Opsional)" autocomplete="off">`;
+            } else {
+                sectionMasukKhusus.classList.add('hidden');
+                labelKeterangan.innerText = 'Keterangan:';
+                containerKeterangan.innerHTML = `
+                    <select id="keteranganSelect" required>
+                        <option value="">-- Pilih Bulan --</option>
+                        <option value="Jan">Januari</option>
+                        <option value="Feb">Februari</option>
+                        <option value="Mar">Maret</option>
+                        <option value="Apr">April</option>
+                        <option value="Mei">Mei</option>
+                        <option value="Jun">Juni</option>
+                        <option value="Jul">Juli</option>
+                        <option value="Agu">Agustus</option>
+                        <option value="Sep">September</option>
+                        <option value="Okt">Oktober</option>
+                        <option value="Nov">November</option>
+                        <option value="Des">Desember</option>
+                    </select>
+                `;
+            }
         }
     }
 
@@ -976,7 +991,6 @@
         if (val === 'Lainnya') {
             freeTextContainer.classList.remove('hidden');
             document.getElementById('namaUraianFreeText').setAttribute('required', 'true');
-            // Reset nilai ke 0 jika pilih lainnya
             document.getElementById('keluar_ITB').value = '0';
             document.getElementById('keluar_IWB').value = '0';
             document.getElementById('keluar_IPD').value = '0';
@@ -1002,9 +1016,8 @@
             return;
         }
 
-        // Cari transaksi "in" terakhir dari nama yang dipilih
         let lastITB = 0, lastIWB = 0, lastIPD = 0, lastSS = 0;
-        
+
         if (allSheetRows && allSheetRows.length > 0) {
             for (let i = allSheetRows.length - 1; i >= 0; i--) {
                 const row = allSheetRows[i];
@@ -1023,12 +1036,11 @@
             }
         }
 
-        // Set nilai form pengeluaran (ITB, IWB, IPD, SS terisi nilai "in" terakhir; Rihlah, Kas, Taawun = 0)
         document.getElementById('keluar_ITB').value = lastITB ? lastITB.toLocaleString('id-ID') : '0';
         document.getElementById('keluar_IWB').value = lastIWB ? lastIWB.toLocaleString('id-ID') : '0';
         document.getElementById('keluar_IPD').value = lastIPD ? lastIPD.toLocaleString('id-ID') : '0';
         document.getElementById('keluar_SS').value  = lastSS ? lastSS.toLocaleString('id-ID') : '0';
-        
+
         document.getElementById('keluar_Rihlah').value = '0';
         document.getElementById('keluar_Kas').value = '0';
         document.getElementById('keluar_Taawun').value = '0';
@@ -1038,18 +1050,23 @@
         const jenis = document.getElementById('jenisTransaksi').value;
         const sectionKeluar = document.getElementById('sectionKeluar');
         const sectionMasukKhusus = document.getElementById('sectionMasukKhusus');
+        const extraKasKeteranganContainer = document.getElementById('extraKasKeteranganContainer');
+        const keteranganKasInput = document.getElementById('keteranganKasInput');
         const btnSubmit = document.getElementById('btnSubmit');
         const labelNamaUraian = document.getElementById('labelNamaUraian');
         const containerNama = document.getElementById('namaUraianContainer');
         const labelKeterangan = document.getElementById('labelKeterangan');
         const containerKeterangan = document.getElementById('keteranganContainer');
 
+        extraKasKeteranganContainer.classList.add('hidden');
+        if (keteranganKasInput) keteranganKasInput.value = '';
+
         if (jenis === 'keluar') {
             sectionKeluar.classList.remove('hidden');
             sectionMasukKhusus.classList.add('hidden');
             btnSubmit.className = 'btn-keluar';
             btnSubmit.innerText = 'Simpan Pengeluaran';
-            
+
             labelNamaUraian.innerText = 'Nama / Uraian:';
             let optionsHtml = '<option value="">-- Pilih Nama / Uraian --</option>';
             memberNamesList.forEach(name => {
@@ -1065,7 +1082,7 @@
                     <input type="text" id="namaUraianFreeText" placeholder="Ketik Uraian" autocomplete="off">
                 </div>
             `;
-            
+
             labelKeterangan.innerText = 'Keterangan:';
             containerKeterangan.innerHTML = `<input type="text" id="keteranganInput" placeholder="Masukkan Keterangan (Opsional)">`;
         } else {
@@ -1073,7 +1090,7 @@
             sectionMasukKhusus.classList.add('hidden');
             btnSubmit.className = 'btn-masuk';
             btnSubmit.innerText = 'Simpan Pemasukan';
-            
+
             labelNamaUraian.innerText = 'Nama:';
             containerNama.innerHTML = `
                 <select id="namaUraianSelect" required onchange="handleNamaChange(this)">
@@ -1090,7 +1107,7 @@
                     <option value="Taawun">Taawun</option>
                 </select>
             `;
-            
+
             labelKeterangan.innerText = 'Keterangan:';
             containerKeterangan.innerHTML = `
                 <select id="keteranganSelect" required>
@@ -1114,7 +1131,7 @@
 
     function submitData(e) {
         e.preventDefault();
-        
+
         const jenis = document.getElementById('jenisTransaksi').value;
         let namaUraian = '';
         let keterangan = '';
@@ -1133,12 +1150,13 @@
 
         if (jenis === 'masuk') {
             namaUraian = document.getElementById('namaUraianSelect').value;
-            jenisStatus = 'In'; 
+            jenisStatus = 'In';
             dataValues.status = jenisStatus;
             dataValues.namaUraian = namaUraian;
 
             if (namaUraian === 'Kas') {
-                dataValues.keterangan = '-';
+                const ketKasEl = document.getElementById('keteranganKasInput');
+                dataValues.keterangan = (ketKasEl && ketKasEl.value.trim()) ? ketKasEl.value.trim() : '-';
                 dataValues.ITB = 0;
                 dataValues.IWB = 0;
                 dataValues.IPD = 0;
@@ -1167,7 +1185,7 @@
             } else {
                 keterangan = document.getElementById('keteranganSelect').value;
                 dataValues.keterangan = keterangan;
-                
+
                 if (namaUraian === 'Kokom') {
                     dataValues.ITB = 50000;
                     dataValues.SS = 100000;
@@ -1178,7 +1196,7 @@
                     dataValues.Taawun = 10000;
                 } else {
                     dataValues.ITB = 50000;
-                    dataValues.IWB = 0; 
+                    dataValues.IWB = 0;
                     dataValues.IPD = 25000;
                     dataValues.SS = 15000;
                     dataValues.Rihlah = 30000;
@@ -1195,7 +1213,7 @@
             }
 
             keterangan = document.getElementById('keteranganInput').value || '-';
-            jenisStatus = 'Out'; 
+            jenisStatus = 'Out';
 
             dataValues.status = jenisStatus;
             dataValues.namaUraian = namaUraian;
@@ -1222,9 +1240,9 @@
             document.getElementById('formKas').reset();
             toggleForm();
             document.getElementById('loading').classList.add('hidden');
-            
+
             window.scrollTo({ top: 0, behavior: 'smooth' });
-            
+
             setTimeout(() => {
                 loadSaldo();
                 fetchAllRows();
