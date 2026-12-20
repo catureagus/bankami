@@ -208,6 +208,58 @@
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
         }
 
+        /* Multi-select Checkbox untuk Transaksi Out */
+        .multi-name-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .name-chip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background-color: #f8fafc;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 0;
+            cursor: pointer;
+        }
+
+        .name-chip input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin: 0;
+            accent-color: var(--danger-color);
+            flex-shrink: 0;
+        }
+
+        .name-chip.checked {
+            border-color: var(--danger-color);
+            background-color: #fef2f2;
+            color: #991b1b;
+        }
+
+        .name-chip.disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            background-color: #f1f5f9;
+        }
+
+        .helper-note {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #475569;
+            background-color: #f8fafc;
+            border-left: 3px solid var(--danger-color);
+            padding: 8px 10px;
+            border-radius: 6px;
+            line-height: 1.45;
+        }
+
         .search-input {
             margin-bottom: 12px;
             padding: 10px 12px;
@@ -459,6 +511,7 @@
                     <div class="form-group"><label>Rihlah:</label><input type="tel" inputmode="numeric" id="keluar_Rihlah" value="0" onkeyup="formatRibuan(this)"></div>
                     <div class="form-group"><label>Kas:</label><input type="tel" inputmode="numeric" id="keluar_Kas" value="0" onkeyup="formatRibuan(this)"></div>
                     <div class="form-group"><label>Taawun:</label><input type="tel" inputmode="numeric" id="keluar_Taawun" value="0" onkeyup="formatRibuan(this)"></div>
+                    <div id="keluarBreakdownNote" class="helper-note hidden"></div>
                 </div>
 
                 <div class="btn-group">
@@ -546,6 +599,7 @@
 
     let allSheetRows = [];
     const memberNamesList = ["Dian L", "Kholifah", "Kokom", "Roisah", "Teny", "Tuti", "Umiyati", "Kas", "Rihlah", "Taawun"];
+    const exclusiveOutNames = new Set(["Kas", "Rihlah", "Taawun", "Lainnya"]);
 
     window.onload = function() {
         loadSaldo();
@@ -821,8 +875,9 @@
             });
     }
 
-    function showSnackbar() {
+    function showSnackbar(msg = 'Laporan Tersalin') {
         const x = document.getElementById("snackbar");
+        x.innerText = msg;
         x.className = "show";
         setTimeout(() => { x.className = x.className.replace("show", ""); }, 10000);
     }
@@ -830,7 +885,7 @@
     function copyLaporan() {
         const teks = document.getElementById('teksLaporan').innerText;
         navigator.clipboard.writeText(teks).then(() => {
-            showSnackbar();
+            showSnackbar('Laporan Tersalin');
         }).catch(err => {
             const textArea = document.createElement("textarea");
             textArea.value = teks;
@@ -838,7 +893,7 @@
             textArea.select();
             document.execCommand("copy");
             document.body.removeChild(textArea);
-            showSnackbar();
+            showSnackbar('Laporan Tersalin');
         });
     }
 
@@ -983,41 +1038,14 @@
         }
     }
 
-    // Handler ketika dropdown Nama/Uraian Out dipilih
-    function handleOutNamaChange(selectObj) {
-        const val = selectObj.value;
-        const freeTextContainer = document.getElementById('freeTextContainer');
-
-        if (val === 'Lainnya') {
-            freeTextContainer.classList.remove('hidden');
-            document.getElementById('namaUraianFreeText').setAttribute('required', 'true');
-            document.getElementById('keluar_ITB').value = '0';
-            document.getElementById('keluar_IWB').value = '0';
-            document.getElementById('keluar_IPD').value = '0';
-            document.getElementById('keluar_SS').value = '0';
-            document.getElementById('keluar_Rihlah').value = '0';
-            document.getElementById('keluar_Kas').value = '0';
-            document.getElementById('keluar_Taawun').value = '0';
-            return;
-        } else {
-            freeTextContainer.classList.add('hidden');
-            document.getElementById('namaUraianFreeText').removeAttribute('required');
-            document.getElementById('namaUraianFreeText').value = '';
+    function getFormulaInValuesForName(name) {
+        if (name === 'Kokom') {
+            return { ITB: 50000, IWB: 50000, IPD: 50000, SS: 100000 };
         }
+        return { ITB: 50000, IWB: 0, IPD: 25000, SS: 15000 };
+    }
 
-        if (!val) {
-            document.getElementById('keluar_ITB').value = '0';
-            document.getElementById('keluar_IWB').value = '0';
-            document.getElementById('keluar_IPD').value = '0';
-            document.getElementById('keluar_SS').value = '0';
-            document.getElementById('keluar_Rihlah').value = '0';
-            document.getElementById('keluar_Kas').value = '0';
-            document.getElementById('keluar_Taawun').value = '0';
-            return;
-        }
-
-        let lastITB = 0, lastIWB = 0, lastIPD = 0, lastSS = 0;
-
+    function computeOutValuesForName(name) {
         if (allSheetRows && allSheetRows.length > 0) {
             for (let i = allSheetRows.length - 1; i >= 0; i--) {
                 const row = allSheetRows[i];
@@ -1025,21 +1053,134 @@
                     const rowNama = row.c[1] ? String(row.c[1].v || '').trim() : '';
                     const rowStatus = row.c[2] ? String(row.c[2].v || '').trim() : '';
 
-                    if (rowNama.toLowerCase() === val.toLowerCase() && rowStatus.toLowerCase() === 'in') {
-                        lastITB = row.c[3] ? (Number(row.c[3].v) || 0) : 0;
-                        lastIWB = row.c[4] ? (Number(row.c[4].v) || 0) : 0;
-                        lastIPD = row.c[5] ? (Number(row.c[5].v) || 0) : 0;
-                        lastSS  = row.c[6] ? (Number(row.c[6].v) || 0) : 0;
-                        break;
+                    if (rowNama.toLowerCase() === name.toLowerCase() && rowStatus.toLowerCase() === 'in') {
+                        return {
+                            ITB: row.c[3] ? (Number(row.c[3].v) || 0) : 0,
+                            IWB: row.c[4] ? (Number(row.c[4].v) || 0) : 0,
+                            IPD: row.c[5] ? (Number(row.c[5].v) || 0) : 0,
+                            SS:  row.c[6] ? (Number(row.c[6].v) || 0) : 0
+                        };
                     }
                 }
             }
         }
+        return getFormulaInValuesForName(name);
+    }
 
-        document.getElementById('keluar_ITB').value = lastITB ? lastITB.toLocaleString('id-ID') : '0';
-        document.getElementById('keluar_IWB').value = lastIWB ? lastIWB.toLocaleString('id-ID') : '0';
-        document.getElementById('keluar_IPD').value = lastIPD ? lastIPD.toLocaleString('id-ID') : '0';
-        document.getElementById('keluar_SS').value  = lastSS ? lastSS.toLocaleString('id-ID') : '0';
+    function getSelectedOutNames() {
+        const checkboxes = [...document.querySelectorAll('.out-name-checkbox')];
+        const selected = [];
+
+        checkboxes.forEach(cb => {
+            if (cb.checked) {
+                if (cb.value === 'Lainnya') {
+                    const freeText = document.getElementById('namaUraianFreeText').value.trim();
+                    if (freeText) selected.push(freeText);
+                } else {
+                    selected.push(cb.value);
+                }
+            }
+        });
+
+        return selected;
+    }
+
+    // Handler ketika checkbox Nama/Uraian Out berubah
+    function handleOutSelectionChange(changedCheckbox) {
+        const checkboxes = [...document.querySelectorAll('.out-name-checkbox')];
+
+        if (changedCheckbox && changedCheckbox.checked && exclusiveOutNames.has(changedCheckbox.value)) {
+            checkboxes.forEach(cb => {
+                if (cb !== changedCheckbox) cb.checked = false;
+            });
+        }
+
+        const hasExclusiveChecked = checkboxes.some(cb => cb.checked && exclusiveOutNames.has(cb.value));
+        const hasMemberChecked = checkboxes.some(cb => cb.checked && !exclusiveOutNames.has(cb.value));
+
+        checkboxes.forEach(cb => {
+            const chip = cb.closest('.name-chip');
+            const isExclusive = exclusiveOutNames.has(cb.value);
+            let shouldDisable = false;
+
+            if (hasExclusiveChecked) {
+                shouldDisable = !cb.checked;
+            } else if (hasMemberChecked && isExclusive) {
+                shouldDisable = true;
+            }
+
+            cb.disabled = shouldDisable;
+            if (chip) {
+                chip.classList.toggle('disabled', shouldDisable);
+                chip.classList.toggle('checked', cb.checked);
+            }
+        });
+
+        const lainnyaChecked = document.getElementById('outNameLainnya')?.checked;
+        const freeTextContainer = document.getElementById('freeTextContainer');
+        const freeTextInput = document.getElementById('namaUraianFreeText');
+        const multiInfo = document.getElementById('outMultiInfo');
+        const breakdownNote = document.getElementById('keluarBreakdownNote');
+
+        if (lainnyaChecked) {
+            freeTextContainer.classList.remove('hidden');
+            freeTextInput.setAttribute('required', 'true');
+        } else {
+            freeTextContainer.classList.add('hidden');
+            freeTextInput.removeAttribute('required');
+            freeTextInput.value = '';
+        }
+
+        const checkedBoxes = checkboxes.filter(cb => cb.checked);
+        const selectedCount = checkedBoxes.length;
+
+        if (multiInfo) {
+            if (selectedCount > 1) {
+                multiInfo.classList.remove('hidden');
+                multiInfo.innerText = `${selectedCount} nama dipilih: akan dicatat sebagai ${selectedCount} baris terpisah di Google Sheets sesuai rumus masing-masing nama.`;
+            } else {
+                multiInfo.classList.add('hidden');
+                multiInfo.innerText = '';
+            }
+        }
+
+        if (selectedCount === 0 || hasExclusiveChecked) {
+            document.getElementById('keluar_ITB').value = '0';
+            document.getElementById('keluar_IWB').value = '0';
+            document.getElementById('keluar_IPD').value = '0';
+            document.getElementById('keluar_SS').value  = '0';
+            if (breakdownNote) {
+                breakdownNote.classList.add('hidden');
+                breakdownNote.innerText = '';
+            }
+        } else {
+            let sumITB = 0, sumIWB = 0, sumIPD = 0, sumSS = 0;
+            const lines = [];
+
+            checkedBoxes.forEach(cb => {
+                const vals = computeOutValuesForName(cb.value);
+                sumITB += vals.ITB;
+                sumIWB += vals.IWB;
+                sumIPD += vals.IPD;
+                sumSS  += vals.SS;
+                lines.push(`${cb.value}: ITB ${vals.ITB.toLocaleString('id-ID')}, IWB ${vals.IWB.toLocaleString('id-ID')}, IPD ${vals.IPD.toLocaleString('id-ID')}, SS ${vals.SS.toLocaleString('id-ID')}`);
+            });
+
+            document.getElementById('keluar_ITB').value = sumITB ? sumITB.toLocaleString('id-ID') : '0';
+            document.getElementById('keluar_IWB').value = sumIWB ? sumIWB.toLocaleString('id-ID') : '0';
+            document.getElementById('keluar_IPD').value = sumIPD ? sumIPD.toLocaleString('id-ID') : '0';
+            document.getElementById('keluar_SS').value  = sumSS  ? sumSS.toLocaleString('id-ID')  : '0';
+
+            if (breakdownNote) {
+                if (selectedCount > 1) {
+                    breakdownNote.classList.remove('hidden');
+                    breakdownNote.innerText = `Total gabungan (${selectedCount} baris):\n${lines.join('\n')}`;
+                } else {
+                    breakdownNote.classList.add('hidden');
+                    breakdownNote.innerText = '';
+                }
+            }
+        }
 
         document.getElementById('keluar_Rihlah').value = '0';
         document.getElementById('keluar_Kas').value = '0';
@@ -1067,21 +1208,37 @@
             btnSubmit.className = 'btn-keluar';
             btnSubmit.innerText = 'Simpan Pengeluaran';
 
-            labelNamaUraian.innerText = 'Nama / Uraian:';
-            let optionsHtml = '<option value="">-- Pilih Nama / Uraian --</option>';
-            memberNamesList.forEach(name => {
-                optionsHtml += `<option value="${name}">${name}</option>`;
+            labelNamaUraian.innerText = 'Nama / Uraian (bisa >1 anggota; Kas, Rihlah, Taawun, Lainnya tunggal):';
+            let checkboxesHtml = '';
+            memberNamesList.forEach((name, idx) => {
+                const id = `outName_${idx}`;
+                checkboxesHtml += `
+                    <label class="name-chip" for="${id}">
+                        <input type="checkbox" id="${id}" class="out-name-checkbox" value="${name}" onchange="handleOutSelectionChange(this)">
+                        <span>${name}</span>
+                    </label>
+                `;
             });
-            optionsHtml += '<option value="Lainnya">Lainnya (Ketik Uraian)</option>';
+            checkboxesHtml += `
+                <label class="name-chip" for="outNameLainnya">
+                    <input type="checkbox" id="outNameLainnya" class="out-name-checkbox" value="Lainnya" onchange="handleOutSelectionChange(this)">
+                    <span>Lainnya</span>
+                </label>
+            `;
 
             containerNama.innerHTML = `
-                <select id="namaUraianSelectOut" required onchange="handleOutNamaChange(this)">
-                    ${optionsHtml}
-                </select>
+                <div class="multi-name-grid">${checkboxesHtml}</div>
                 <div id="freeTextContainer" class="hidden" style="margin-top: 8px;">
                     <input type="text" id="namaUraianFreeText" placeholder="Ketik Uraian" autocomplete="off">
                 </div>
+                <div id="outMultiInfo" class="helper-note hidden"></div>
             `;
+
+            const breakdownNote = document.getElementById('keluarBreakdownNote');
+            if (breakdownNote) {
+                breakdownNote.classList.add('hidden');
+                breakdownNote.innerText = '';
+            }
 
             labelKeterangan.innerText = 'Keterangan:';
             containerKeterangan.innerHTML = `<input type="text" id="keteranganInput" placeholder="Masukkan Keterangan (Opsional)">`;
@@ -1129,62 +1286,37 @@
         }
     }
 
-    function submitData(e) {
+    async function submitData(e) {
         e.preventDefault();
 
         const jenis = document.getElementById('jenisTransaksi').value;
-        let namaUraian = '';
-        let keterangan = '';
-        let jenisStatus = '';
-
         const sekarang = new Date();
         const waktu = sekarang.toLocaleString('id-ID');
 
-        let dataValues = {
-            waktu: waktu,
-            namaUraian: '',
-            status: '',
-            ITB: 0, IWB: 0, IPD: 0, SS: 0, Rihlah: 0, Kas: 0, Taawun: 0,
-            keterangan: ''
-        };
+        let payloads = [];
 
         if (jenis === 'masuk') {
-            namaUraian = document.getElementById('namaUraianSelect').value;
-            jenisStatus = 'In';
-            dataValues.status = jenisStatus;
-            dataValues.namaUraian = namaUraian;
+            const namaUraian = document.getElementById('namaUraianSelect').value;
+            let dataValues = {
+                waktu: waktu,
+                namaUraian: namaUraian,
+                status: 'In',
+                ITB: 0, IWB: 0, IPD: 0, SS: 0, Rihlah: 0, Kas: 0, Taawun: 0,
+                keterangan: ''
+            };
 
             if (namaUraian === 'Kas') {
                 const ketKasEl = document.getElementById('keteranganKasInput');
                 dataValues.keterangan = (ketKasEl && ketKasEl.value.trim()) ? ketKasEl.value.trim() : '-';
-                dataValues.ITB = 0;
-                dataValues.IWB = 0;
-                dataValues.IPD = 0;
-                dataValues.SS = 0;
-                dataValues.Rihlah = 0;
                 dataValues.Kas = parseNumber('jumlahKasInput');
-                dataValues.Taawun = 0;
             } else if (namaUraian === 'Rihlah') {
                 dataValues.keterangan = document.getElementById('keteranganInputKhusus').value || '-';
-                dataValues.ITB = 0;
-                dataValues.IWB = 0;
-                dataValues.IPD = 0;
-                dataValues.SS = 0;
                 dataValues.Rihlah = parseNumber('masuk_nominal_khusus');
-                dataValues.Kas = 0;
-                dataValues.Taawun = 0;
             } else if (namaUraian === 'Taawun') {
                 dataValues.keterangan = document.getElementById('keteranganInputKhusus').value || '-';
-                dataValues.ITB = 0;
-                dataValues.IWB = 0;
-                dataValues.IPD = 0;
-                dataValues.SS = 0;
-                dataValues.Rihlah = 0;
-                dataValues.Kas = 0;
                 dataValues.Taawun = parseNumber('masuk_nominal_khusus');
             } else {
-                keterangan = document.getElementById('keteranganSelect').value;
-                dataValues.keterangan = keterangan;
+                dataValues.keterangan = document.getElementById('keteranganSelect').value;
 
                 if (namaUraian === 'Kokom') {
                     dataValues.ITB = 50000;
@@ -1204,42 +1336,75 @@
                     dataValues.Taawun = 10000;
                 }
             }
+            payloads.push(dataValues);
         } else {
-            const selectedOutVal = document.getElementById('namaUraianSelectOut').value;
-            if (selectedOutVal === 'Lainnya') {
-                namaUraian = document.getElementById('namaUraianFreeText').value;
-            } else {
-                namaUraian = selectedOutVal;
+            const lainnyaChecked = document.getElementById('outNameLainnya')?.checked;
+            const freeTextVal = document.getElementById('namaUraianFreeText')?.value.trim();
+            if (lainnyaChecked && !freeTextVal) {
+                alert('Silakan isi uraian pada kolom Lainnya.');
+                return;
             }
 
-            keterangan = document.getElementById('keteranganInput').value || '-';
-            jenisStatus = 'Out';
+            const selectedNames = getSelectedOutNames();
+            if (selectedNames.length === 0) {
+                alert('Pilih minimal 1 Nama / Uraian untuk transaksi Out.');
+                return;
+            }
 
-            dataValues.status = jenisStatus;
-            dataValues.namaUraian = namaUraian;
-            dataValues.keterangan = keterangan;
-            dataValues.ITB = -Math.abs(parseNumber('keluar_ITB'));
-            dataValues.IWB = -Math.abs(parseNumber('keluar_IWB'));
-            dataValues.IPD = -Math.abs(parseNumber('keluar_IPD'));
-            dataValues.SS = -Math.abs(parseNumber('keluar_SS'));
-            dataValues.Rihlah = -Math.abs(parseNumber('keluar_Rihlah'));
-            dataValues.Kas = -Math.abs(parseNumber('keluar_Kas'));
-            dataValues.Taawun = -Math.abs(parseNumber('keluar_Taawun'));
+            const keterangan = document.getElementById('keteranganInput').value || '-';
+            const manualITB = parseNumber('keluar_ITB');
+            const manualIWB = parseNumber('keluar_IWB');
+            const manualIPD = parseNumber('keluar_IPD');
+            const manualSS  = parseNumber('keluar_SS');
+            const manualRihlah = parseNumber('keluar_Rihlah');
+            const manualKas    = parseNumber('keluar_Kas');
+            const manualTaawun = parseNumber('keluar_Taawun');
+
+            const isSingleExclusive = selectedNames.length === 1 && (lainnyaChecked || exclusiveOutNames.has(selectedNames[0]));
+
+            payloads = selectedNames.map(nama => {
+                const vals = isSingleExclusive
+                    ? { ITB: manualITB, IWB: manualIWB, IPD: manualIPD, SS: manualSS }
+                    : computeOutValuesForName(nama);
+
+                return {
+                    waktu: waktu,
+                    namaUraian: nama,
+                    status: 'Out',
+                    ITB: -Math.abs(vals.ITB),
+                    IWB: -Math.abs(vals.IWB),
+                    IPD: -Math.abs(vals.IPD),
+                    SS: -Math.abs(vals.SS),
+                    Rihlah: -Math.abs(manualRihlah),
+                    Kas: -Math.abs(manualKas),
+                    Taawun: -Math.abs(manualTaawun),
+                    keterangan: keterangan
+                };
+            });
         }
 
-        document.getElementById('loading').classList.remove('hidden');
+        const loadingEl = document.getElementById('loading');
+        const btnSubmit = document.getElementById('btnSubmit');
+        loadingEl.classList.remove('hidden');
+        btnSubmit.disabled = true;
 
-        fetch(scriptURL, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(dataValues)
-        })
-        .then(() => {
-            alert('Data berhasil disimpan!');
+        try {
+            for (let i = 0; i < payloads.length; i++) {
+                loadingEl.innerText = `Menyimpan data ke Google Sheets (${i + 1}/${payloads.length})...`;
+                await fetch(scriptURL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payloads[i])
+                });
+            }
+
+            alert(`Data berhasil disimpan (${payloads.length} baris)!`);
             document.getElementById('formKas').reset();
             toggleForm();
-            document.getElementById('loading').classList.add('hidden');
+            loadingEl.classList.add('hidden');
+            loadingEl.innerText = 'Menyimpan data ke Google Sheets...';
+            btnSubmit.disabled = false;
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
 
@@ -1247,12 +1412,13 @@
                 loadSaldo();
                 fetchAllRows();
             }, 2000);
-        })
-        .catch(error => {
+        } catch (error) {
             console.error('Error!', error.message);
             alert('Gagal menyimpan data. Silakan coba lagi.');
-            document.getElementById('loading').classList.add('hidden');
-        });
+            loadingEl.classList.add('hidden');
+            loadingEl.innerText = 'Menyimpan data ke Google Sheets...';
+            btnSubmit.disabled = false;
+        }
     }
 </script>
 
