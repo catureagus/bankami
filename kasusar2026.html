@@ -441,6 +441,7 @@
             <div class="form-group">
                 <label for="jenisTransaksi">Pilih Jenis Transaksi:</label>
                 <select id="jenisTransaksi" onchange="toggleForm()">
+                    <option value="" selected disabled>-- Pilih In atau Out --</option>
                     <option value="masuk">In</option>
                     <option value="keluar">Out</option>
                 </select>
@@ -448,7 +449,7 @@
 
             <form id="formKas" onsubmit="submitData(event)">
                 <!-- Kolom Nama -->
-                <div class="form-group">
+                <div class="form-group hidden" id="groupNamaUraian">
                     <label id="labelNamaUraian" for="namaUraianContainer">Nama:</label>
                     <div id="namaUraianContainer">
                         <select id="namaUraianSelect" required onchange="handleNamaChange(this)">
@@ -468,7 +469,7 @@
                 </div>
 
                 <!-- Kolom Keterangan / Jumlah Kas / Rihlah / Taawun -->
-                <div class="form-group">
+                <div class="form-group hidden" id="groupKeterangan">
                     <label id="labelKeterangan" for="keteranganContainer">Keterangan:</label>
                     <div id="keteranganContainer">
                         <select id="keteranganSelect" required>
@@ -514,11 +515,11 @@
                     <div id="keluarBreakdownNote" class="helper-note hidden"></div>
                 </div>
 
-                <div class="btn-group">
+                <div class="btn-group hidden" id="btnGroupSubmit">
                     <button type="submit" id="btnSubmit" class="btn-masuk">Simpan Pemasukan</button>
                 </div>
             </form>
-            <div id="loading" class="hidden">Menyimpan data ke Google Sheets...</div>
+            <div id="loading" class="hidden">Menyimpan data ...</div>
         </div>
     </div>
 
@@ -602,6 +603,7 @@
     const exclusiveOutNames = new Set(["Kas", "Rihlah", "Taawun", "Lainnya"]);
 
     window.onload = function() {
+        toggleForm();
         loadSaldo();
         setDefaultBulanLaporan();
         fetchAllRows();
@@ -871,7 +873,7 @@
             })
             .catch(err => {
                 console.error('Gagal membuat laporan:', err);
-                document.getElementById('loadingLaporan').innerText = 'Gagal mengambil data dari Google Sheets.';
+                document.getElementById('loadingLaporan').innerText = 'Gagal mengambil data.';
             });
     }
 
@@ -1085,7 +1087,6 @@
         return selected;
     }
 
-    // Handler ketika checkbox Nama/Uraian Out berubah
     function handleOutSelectionChange(changedCheckbox) {
         const checkboxes = [...document.querySelectorAll('.out-name-checkbox')];
 
@@ -1137,7 +1138,7 @@
         if (multiInfo) {
             if (selectedCount > 1) {
                 multiInfo.classList.remove('hidden');
-                multiInfo.innerText = `${selectedCount} nama dipilih: akan dicatat sebagai ${selectedCount} baris terpisah di Google Sheets sesuai rumus masing-masing nama.`;
+                multiInfo.innerText = `${selectedCount} nama dipilih: akan dicatat sebagai ${selectedCount} baris terpisah sesuai rumus masing-masing nama.`;
             } else {
                 multiInfo.classList.add('hidden');
                 multiInfo.innerText = '';
@@ -1189,6 +1190,9 @@
 
     function toggleForm() {
         const jenis = document.getElementById('jenisTransaksi').value;
+        const groupNamaUraian = document.getElementById('groupNamaUraian');
+        const groupKeterangan = document.getElementById('groupKeterangan');
+        const btnGroupSubmit = document.getElementById('btnGroupSubmit');
         const sectionKeluar = document.getElementById('sectionKeluar');
         const sectionMasukKhusus = document.getElementById('sectionMasukKhusus');
         const extraKasKeteranganContainer = document.getElementById('extraKasKeteranganContainer');
@@ -1201,6 +1205,19 @@
 
         extraKasKeteranganContainer.classList.add('hidden');
         if (keteranganKasInput) keteranganKasInput.value = '';
+
+        if (!jenis) {
+            groupNamaUraian.classList.add('hidden');
+            groupKeterangan.classList.add('hidden');
+            btnGroupSubmit.classList.add('hidden');
+            sectionKeluar.classList.add('hidden');
+            sectionMasukKhusus.classList.add('hidden');
+            return;
+        }
+
+        groupNamaUraian.classList.remove('hidden');
+        groupKeterangan.classList.remove('hidden');
+        btnGroupSubmit.classList.remove('hidden');
 
         if (jenis === 'keluar') {
             sectionKeluar.classList.remove('hidden');
@@ -1290,6 +1307,11 @@
         e.preventDefault();
 
         const jenis = document.getElementById('jenisTransaksi').value;
+        if (!jenis) {
+            alert('Silakan pilih jenis transaksi (In atau Out) terlebih dahulu.');
+            return;
+        }
+
         const sekarang = new Date();
         const waktu = sekarang.toLocaleString('id-ID');
 
@@ -1390,7 +1412,7 @@
 
         try {
             for (let i = 0; i < payloads.length; i++) {
-                loadingEl.innerText = `Menyimpan data ke Google Sheets (${i + 1}/${payloads.length})...`;
+                loadingEl.innerText = `Menyimpan data (${i + 1}/${payloads.length})...`;
                 await fetch(scriptURL, {
                     method: 'POST',
                     mode: 'no-cors',
@@ -1401,9 +1423,10 @@
 
             alert(`Data berhasil disimpan (${payloads.length} baris)!`);
             document.getElementById('formKas').reset();
+            document.getElementById('jenisTransaksi').value = '';
             toggleForm();
             loadingEl.classList.add('hidden');
-            loadingEl.innerText = 'Menyimpan data ke Google Sheets...';
+            loadingEl.innerText = 'Menyimpan data ...';
             btnSubmit.disabled = false;
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1416,7 +1439,7 @@
             console.error('Error!', error.message);
             alert('Gagal menyimpan data. Silakan coba lagi.');
             loadingEl.classList.add('hidden');
-            loadingEl.innerText = 'Menyimpan data ke Google Sheets...';
+            loadingEl.innerText = 'Menyimpan data...';
             btnSubmit.disabled = false;
         }
     }
