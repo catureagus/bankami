@@ -645,7 +645,7 @@
         <div class="card">
             <div class="card-header-flex">
                 <h2>Rangkuman Transaksi</h2>
-                <div class="total-badge" id="totalRangkumanSelisih">Selisih: Rp 0</div>
+                <div class="total-badge" id="totalRangkumansaldo">Saldo: Rp 0</div>
             </div>
 
             <div class="filter-row">
@@ -669,7 +669,7 @@
                             <th>Nama / Uraian</th>
                             <th>In</th>
                             <th>Out</th>
-                            <th>Selisih</th>
+                            <th>Saldo</th>
                         </tr>
                     </thead>
                     <tbody id="rangkumanBodyRows"></tbody>
@@ -889,25 +889,25 @@
             html += `<tr><td colspan="4" style="text-align: center;">Tidak ada transaksi Rihlah, Kas, atau Taawun pada rentang tanggal ini.</td></tr>`;
         } else {
             entries.forEach(item => {
-                const selisih = item.inTotal - item.outTotal;
+                const saldo = item.inTotal - item.outTotal;
                 html += `
                     <tr>
                         <td>${item.label}</td>
                         <td class="num in-val">${formatRupiahText(item.inTotal)}</td>
                         <td class="num out-val">${formatRupiahText(item.outTotal)}</td>
-                        <td class="num">${formatRupiahText(selisih)}</td>
+                        <td class="num">${formatRupiahText(saldo)}</td>
                     </tr>
                 `;
             });
         }
 
-        const periodSelisih = grandIn - grandOut;
+        const periodsaldo = grandIn - grandOut;
         html += `
             <tr class="total-row">
                 <td>Total periode ini</td>
                 <td class="num in-val">${formatRupiahText(grandIn)}</td>
                 <td class="num out-val">${formatRupiahText(grandOut)}</td>
-                <td class="num">${formatRupiahText(periodSelisih)}</td>
+                <td class="num">${formatRupiahText(periodsaldo)}</td>
             </tr>
         `;
 
@@ -915,7 +915,7 @@
         let prevOutSum = 0;
         ['Rihlah', 'Kas', 'Taawun'].forEach(colName => {
             const bucket = prevSaldo[colName];
-            const selisih = bucket.inTotal - bucket.outTotal;
+            const saldo = bucket.inTotal - bucket.outTotal;
             prevInSum += bucket.inTotal;
             prevOutSum += bucket.outTotal;
             html += `
@@ -923,27 +923,27 @@
                     <td>Saldo ${colName} sebelumnya</td>
                     <td class="num in-val">${formatRupiahText(bucket.inTotal)}</td>
                     <td class="num out-val">${formatRupiahText(bucket.outTotal)}</td>
-                    <td class="num">${formatRupiahText(selisih)}</td>
+                    <td class="num">${formatRupiahText(saldo)}</td>
                 </tr>
             `;
         });
 
         const totalKeseluruhanIn = grandIn + prevInSum;
         const totalKeseluruhanOut = grandOut + prevOutSum;
-        const totalKeseluruhanSelisih = totalKeseluruhanIn - totalKeseluruhanOut;
+        const totalKeseluruhansaldo = totalKeseluruhanIn - totalKeseluruhanOut;
         html += `
             <tr class="grand-total-row">
                 <td>Total keseluruhan</td>
                 <td class="num in-val">${formatRupiahText(totalKeseluruhanIn)}</td>
                 <td class="num out-val">${formatRupiahText(totalKeseluruhanOut)}</td>
-                <td class="num">${formatRupiahText(totalKeseluruhanSelisih)}</td>
+                <td class="num">${formatRupiahText(totalKeseluruhansaldo)}</td>
             </tr>
         `;
 
         tbody.innerHTML = html;
 
-        document.getElementById('totalRangkumanSelisih').innerText =
-            'Selisih: ' + formatRupiahText(totalKeseluruhanSelisih);
+        document.getElementById('totalRangkumansaldo').innerText =
+            'saldo: ' + formatRupiahText(totalKeseluruhansaldo);
     }
 
     function loadSaldo() {
